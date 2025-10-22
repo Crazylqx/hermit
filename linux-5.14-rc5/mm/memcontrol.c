@@ -6869,7 +6869,7 @@ int mem_cgroup_swapin_charge_page_profiling(struct page *page,
 	if (mem_cgroup_disabled())
 		return 0;
 
-	pf_ts =  get_cycles_start();
+	pf_ts = pf_cycles_start();
 	// adc_pf_breakdown_stt(pf_breakdown, ADC_CGROUP_ACCOUNT, pf_ts);
 
 	id = lookup_swap_cgroup_id(entry);
@@ -6884,7 +6884,7 @@ int mem_cgroup_swapin_charge_page_profiling(struct page *page,
 
 	css_put(&memcg->css);
 
-	pf_ts = get_cycles_end() - pf_ts;
+	pf_ts = pf_cycles_end() - pf_ts;
 	adc_pf_breakdown_end(pf_breakdown, ADC_CGROUP_ACCOUNT, pf_ts);
 	accum_adc_time_stat(ADC_SWAP_OUT_DUR, pf_ts);
 	return ret;
@@ -6973,7 +6973,7 @@ int hermit_mem_cgroup_swapin_charge_page(struct page *page,
 	if (mem_cgroup_disabled())
 		return 0;
 
-	pf_ts =  get_cycles_start();
+	pf_ts = pf_cycles_start();
 
 	rcu_read_lock();
 	memcg = get_mem_cgroup_from_mm(mm);
@@ -6984,7 +6984,7 @@ int hermit_mem_cgroup_swapin_charge_page(struct page *page,
 
 	css_put(&memcg->css);
 
-	pf_ts = get_cycles_end() - pf_ts;
+	pf_ts = pf_cycles_end() - pf_ts;
 	adc_pf_breakdown_end(pf_breakdown, ADC_CGROUP_ACCOUNT, pf_ts);
 	accum_adc_time_stat(ADC_SWAP_OUT_DUR, pf_ts);
 	return ret;

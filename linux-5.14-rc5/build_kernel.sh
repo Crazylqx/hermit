@@ -150,7 +150,7 @@ then
 	sudo make install
 	sleep 1
 
-	update_grub_entries
+	# update_grub_entries
 
 elif [ "${op}" = "headers-install" ]
 then

@@ -13,7 +13,6 @@
 #define ADC_PROFILE_PF_BREAKDOWN
 // #define ADC_VM
 
-
 /* utils */
 #define adc_safe_div(n, base) ((base) ? ((n) / (base)) : 0)
 

@@ -3676,7 +3676,7 @@ vm_fault_t do_swap_page_profiling(struct vm_fault *vmf, int *adc_pf_bits,
 	int exclusive = 0;
 	vm_fault_t ret = 0;
 	// [RMGrid] profiling
-	uint64_t pf_ts;
+	uint64_t pf_ts, pf_ts_end;
 	/* [Hermit] */
 	int cpu = -1;
 
@@ -3808,8 +3808,11 @@ vm_fault_t do_swap_page_profiling(struct vm_fault *vmf, int *adc_pf_bits,
 		}
 		if (!locked) {
 			ret |= VM_FAULT_RETRY;
+			pf_ts_end = pf_cycles_end();
+			accum_adc_time_stat(ADC_PAGE_LOCK_FAIL,
+					    pf_ts_end - pf_ts);
 			adc_pf_breakdown_end(pf_breakdown, ADC_UPD_METADATA,
-					     pf_cycles_end());
+					     pf_ts_end);
 			goto out_release;
 		}
 	}

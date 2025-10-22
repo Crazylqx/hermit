@@ -22,12 +22,14 @@ enum hmt_ctl_flag_type {
 	HMT_SPEC_LOCK,
 	HMT_LAZY_POLL,
 	HMT_APT_RECLAIM,
+	HMT_PREFETCH_EARLY_QUIT,
 	NUM_HMT_CTL_FLAGS
 };
 
 enum hmt_ctl_var_type {
 	HMT_STHD_CNT,
 	HMT_RECLAIM_MODE,
+	HMT_WATERMARK,
 	NUM_HMT_CTL_VARS
 };
 

@@ -250,7 +250,7 @@ int swap_writepage(struct page *page, struct writeback_control *wbc)
 		unlock_page(page);
 		goto out;
 	}
-	pf_ts = get_cycles_start();
+	pf_ts = pf_cycles_start();
 	if (frontswap_store(page) == 0) {
 		/* [Hermit] moved to the callback when writedone, to
 		 * enable async write.
@@ -259,11 +259,11 @@ int swap_writepage(struct page *page, struct writeback_control *wbc)
 		// unlock_page(page);
 		// end_page_writeback(page);
 		accum_adc_time_stat(ADC_RDMA_WRITE_LAT,
-				    get_cycles_end() - pf_ts);
+				    pf_cycles_end() - pf_ts);
 		goto out;
 	} else {
 		accum_adc_time_stat(ADC_RDMA_WRITE_LAT,
-				    get_cycles_end() - pf_ts);
+				    pf_cycles_end() - pf_ts);
 	}
 	ret = __swap_writepage(page, wbc, end_swap_bio_write);
 out:
@@ -293,7 +293,7 @@ int swap_writepage_on_core(struct page *page, struct writeback_control *wbc,
 		unlock_page(page);
 		goto out;
 	}
-	pf_ts = get_cycles_start();
+	pf_ts = pf_cycles_start();
 	if (frontswap_store_on_core(page, core) == 0) {
 		/* [Hermit] moved to the callback when writedone, to
 		 * enable async write.
@@ -302,11 +302,11 @@ int swap_writepage_on_core(struct page *page, struct writeback_control *wbc,
 		// unlock_page(page);
 		// end_page_writeback(page);
 		accum_adc_time_stat(ADC_RDMA_WRITE_LAT,
-				    get_cycles_end() - pf_ts);
+				    pf_cycles_end() - pf_ts);
 		goto out;
 	} else {
 		accum_adc_time_stat(ADC_RDMA_WRITE_LAT,
-				    get_cycles_end() - pf_ts);
+				    pf_cycles_end() - pf_ts);
 	}
 	ret = __swap_writepage(page, wbc, end_swap_bio_write);
 out:
@@ -433,17 +433,15 @@ int swap_readpage(struct page *page, bool synchronous)
 	 * significant part of overall IO time.
 	 */
 
-	pf_ts = get_cycles_start();
+	pf_ts = pf_cycles_start();
 	if (frontswap_load(page) == 0) {
 		// [rswap] done in the callback function when page is loaded
 		// SetPageUptodate(page);
 		// unlock_page(page);
-		accum_adc_time_stat(ADC_RDMA_READ_LAT,
-				    get_cycles_end() - pf_ts);
+		accum_adc_time_stat(ADC_RDMA_READ_LAT, pf_cycles_end() - pf_ts);
 		return 0;
 	} else {
-		accum_adc_time_stat(ADC_RDMA_READ_LAT,
-				    get_cycles_end() - pf_ts);
+		accum_adc_time_stat(ADC_RDMA_READ_LAT, pf_cycles_end() - pf_ts);
 	}
 
 	psi_memstall_enter(&pflags);

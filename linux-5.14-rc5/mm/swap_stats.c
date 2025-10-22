@@ -38,6 +38,7 @@ static const char *adc_time_stat_names[NUM_ADC_TIME_STAT_TYPE] = {
 	"check references   ", "reverse mapping    ", "hermit check refs  ",
 	"hermit rmapping    ", "TLB flush dirty    ", "TLB flush          ",
 	"IB MLX4 callback   ", "Poll wait          ", "Poll All           ",
+	"Page Lock Fail     ",
 };
 
 void report_adc_time_stat(void)
@@ -121,6 +122,8 @@ static const char *adc_pf_breakdown_names[NUM_ADC_PF_BREAKDOWN_TYPE] = {
 	"READ_CACHE_ASYNC  ",
 	"ALLOC_PAGE        ",
 	"POLL_LOAD         ",
+	"ADD_LRU_CACHE     ",
+	"ISSUE_PREFETCH    ",
 };
 
 static const char *adc_pf_type_names[NUM_ADC_PF_TYPE] = {

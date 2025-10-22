@@ -481,6 +481,34 @@ void lru_cache_add(struct page *page)
 }
 EXPORT_SYMBOL(lru_cache_add);
 
+// add pages[i] to page list where enabled[i] == true
+// similar to lru_cache_add but acquire lock only once
+void lru_cache_batch_add(int n_page, struct page *pages[], bool enabled[])
+{
+	struct pagevec *pvec;
+	int i;
+	struct page *page;
+
+	local_lock(&lru_pvecs.lock);
+
+	for (i = 0; i < n_page; i++) {
+		if (!enabled[i])
+			continue;
+		page = pages[i];
+
+		VM_BUG_ON_PAGE(PageActive(page) && PageUnevictable(page), page);
+		VM_BUG_ON_PAGE(PageLRU(page), page);
+
+		get_page(page);
+		pvec = this_cpu_ptr(&lru_pvecs.lru_add);
+		if (pagevec_add_and_need_flush(pvec, page))
+			__pagevec_lru_add(pvec);
+	}
+
+	local_unlock(&lru_pvecs.lock);
+}
+EXPORT_SYMBOL(lru_cache_batch_add);
+
 /**
  * lru_cache_add_inactive_or_unevictable
  * @page:  the page to be added to LRU

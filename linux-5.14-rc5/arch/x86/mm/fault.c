@@ -1633,7 +1633,7 @@ DEFINE_IDTENTRY_RAW_ERRORCODE(exc_page_fault)
 	if (kvm_handle_async_pf(regs, (u32)address))
 		return;
 
-	pf_ts_stt = get_cycles_start();
+	pf_ts_stt = pf_cycles_start();
 	/*
 	 * Entry handling for valid #PF from kernel mode is slightly
 	 * different: RCU is already watching and rcu_irq_enter() must not
@@ -1646,7 +1646,7 @@ DEFINE_IDTENTRY_RAW_ERRORCODE(exc_page_fault)
 	 */
 	state = irqentry_enter(regs);
 
-	pf_ts_end = get_cycles_end();
+	pf_ts_end = pf_cycles_end();
 	adc_pf_breakdown_end(pf_breakdown, ADC_TRAP_TO_KERNEL,
 			     pf_ts_end - pf_ts_stt);
 	adc_pf_breakdown_stt(pf_breakdown, ADC_LOCK_GET_PTE, pf_ts_stt);
@@ -1656,7 +1656,7 @@ DEFINE_IDTENTRY_RAW_ERRORCODE(exc_page_fault)
 				    pf_breakdown);
 	instrumentation_end();
 
-	pf_ts_end = get_cycles_end();
+	pf_ts_end = pf_cycles_end();
 	adc_pf_breakdown_end(pf_breakdown, ADC_SET_PAGEMAP_UNLOCK, pf_ts_end);
 	adc_pf_breakdown_end(pf_breakdown, ADC_TOTAL_PF, pf_ts_end - pf_ts_stt);
 	adc_pf_breakdown_stt(pf_breakdown, ADC_RET_TO_USER, pf_ts_end);
@@ -1664,8 +1664,10 @@ DEFINE_IDTENTRY_RAW_ERRORCODE(exc_page_fault)
 	irqentry_exit_profiling(regs, state, NULL);
 
 	// [RMGrid] profiling
-	pf_ts_end = get_cycles_end();
+	pf_ts_end = pf_cycles_end();
 	adc_pf_breakdown_end(pf_breakdown, ADC_RET_TO_USER, pf_ts_end);
+#ifdef ADC_PROFILE_PF_BREAKDOWN
 	record_adc_pf_time(adc_pf_bits, pf_breakdown[ADC_TOTAL_PF]);
 	parse_adc_pf_breakdown(adc_pf_bits, pf_breakdown);
+#endif
 }

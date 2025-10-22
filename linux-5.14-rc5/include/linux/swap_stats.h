@@ -99,6 +99,7 @@ enum adc_time_stat_type {
 	ADC_IB_CALLBACK,
 	ADC_POLL_WAIT,
 	ADC_POLL_ALL,
+	ADC_PAGE_LOCK_FAIL,
 	NUM_ADC_LAT_TYPE,
 	NUM_ADC_TIME_STAT_TYPE
 };
@@ -108,17 +109,21 @@ void reset_adc_time_stat(enum adc_time_stat_type type);
 
 static inline void accum_adc_time_stat(enum adc_time_stat_type type, uint64_t val)
 {
+#ifdef ADC_PROFILE_PF_BREAKDOWN
 	struct adc_time_stat *ts = &adc_time_stats[type];
 	atomic64_add(val, &ts->accum_val);
 	atomic_inc(&ts->cnt);
+#endif
 }
 
 static inline void accum_multi_adc_time_stat(enum adc_time_stat_type type,
 					     uint64_t val, int cnt)
 {
+#ifdef ADC_PROFILE_PF_BREAKDOWN
 	struct adc_time_stat *ts = &adc_time_stats[type];
 	atomic64_add(val, &ts->accum_val);
 	atomic_add(cnt, &ts->cnt);
+#endif
 }
 
 void record_adc_pf_time(int adc_pf_bits, uint64_t dur);
@@ -157,6 +162,8 @@ enum adc_pf_breakdown_type {
 	ADC_RD_CACHE_ASYNC,
 	ADC_ALLOC_PAGE,
 	ADC_POLL_LOAD,
+	ADC_ADD_LRU_CACHE,
+	ADC_ISSUE_PREFETCH,
 	NUM_ADC_PF_BREAKDOWN_TYPE
 };
 

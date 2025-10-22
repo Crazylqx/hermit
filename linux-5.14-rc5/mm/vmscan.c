@@ -1701,11 +1701,11 @@ batched_pageout(struct list_head *page_list, struct list_head *clean_pages,
 	 * starts and then write it out here.
 	 */
 	if (batch_tlb && !list_empty(page_list)) {
-		pf_ts = get_cycles_start();
+		pf_ts = pf_cycles_start();
 		adc_pf_breakdown_stt(pf_breakdown, ADC_TLB_FLUSH_DIRTY, pf_ts);
 		accum_adc_time_stat(ADC_TLB_FLUSH_DIR, -pf_ts);
 		try_to_unmap_flush_dirty();
-		pf_ts = get_cycles_end();
+		pf_ts = pf_cycles_end();
 		adc_pf_breakdown_end(pf_breakdown, ADC_TLB_FLUSH_DIRTY, pf_ts);
 		accum_adc_time_stat(ADC_TLB_FLUSH_DIR, pf_ts);
 		adc_pf_breakdown_stt(pf_breakdown, ADC_BATCHING_OUT, pf_ts);

@@ -1,6 +1,7 @@
 /*
  * mm/hermit_utils.c - hermit utils functions
  */
+#include "linux/printk.h"
 #include <linux/hermit_types.h>
 #include <linux/hermit_utils.h>
 #include <linux/hermit.h>
@@ -100,7 +101,7 @@ inline unsigned hmt_get_sthd_cnt(struct mem_cgroup *memcg,
 	const int BETA = 16;
 	int MAX_THD_CNT = hmt_ctl_vars[HMT_STHD_CNT];
 	uint64_t mem_limit = READ_ONCE(memcg->memory.max);
-	uint64_t nr_avail_pgs = mem_limit - page_counter_read(&memcg->memory);
+	int64_t nr_avail_pgs = mem_limit - page_counter_read(&memcg->memory);
 
 	// 0 for Hermit scheduling. 1 and 2 to simulate Fastswap's policy.
 	unsigned mode = hmt_ctl_vars[HMT_RECLAIM_MODE];
@@ -109,7 +110,7 @@ inline unsigned hmt_get_sthd_cnt(struct mem_cgroup *memcg,
 		int max_thd_cnt;
 		int64_t low_watermark, high_watermark;
 		swap_intensity = sc->swin_thrghpt / sc->swout_thrghpt;
-		max_thd_cnt = min(MAX_THD_CNT, swap_intensity);
+		max_thd_cnt = min(MAX_THD_CNT, swap_intensity); // TODO
 
 		high_watermark = max_thd_cnt * ALPHA;
 		low_watermark = high_watermark * BETA;
@@ -128,12 +129,12 @@ inline unsigned hmt_get_sthd_cnt(struct mem_cgroup *memcg,
 			return thd_cnt;
 		}
 	} else if (mode == 1) {
-		if (nr_avail_pgs < 2048)
+		if (nr_avail_pgs < hmt_ctl_vars[HMT_WATERMARK])
 			return MAX_THD_CNT;
 		else
 			return 0;
 	} else {
-		if (nr_avail_pgs < 2048)
+		if (nr_avail_pgs < hmt_ctl_vars[HMT_WATERMARK])
 			return 1;
 		return 0;
 	}

@@ -364,6 +364,8 @@ extern void lru_note_cost(struct lruvec *lruvec, bool file,
 			  unsigned int nr_pages);
 extern void lru_note_cost_page(struct page *);
 extern void lru_cache_add(struct page *);
+extern void lru_cache_batch_add(int n_page, struct page *pages[],
+				bool enabled[]);
 extern void mark_page_accessed(struct page *);
 
 extern atomic_t lru_disable_count;

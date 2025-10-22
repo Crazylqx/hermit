@@ -24,22 +24,17 @@ uint32_t hmt_sthd_cores[NR_CPUS];
 bool hmt_ctl_flags[NUM_HMT_CTL_FLAGS];
 EXPORT_SYMBOL(hmt_ctl_flags);
 const char *hmt_ctl_flag_names[NUM_HMT_CTL_FLAGS] = {
-	"bypass_swapcache",
-	"batch_swapout",
-	"batch_tlb",
-	"batch_io",
-	"batch_account",
-	"vaddr_swapout",
-	"speculative_io",
-	"speculative_lock",
-	"lazy_poll",
-	"apt_reclaim",
+	"bypass_swapcache", "batch_swapout",	   "batch_tlb",
+	"batch_io",	    "batch_account",	   "vaddr_swapout",
+	"speculative_io",   "speculative_lock",	   "lazy_poll",
+	"apt_reclaim",	    "prefetch_early_quit",
 };
 
 unsigned hmt_ctl_vars[NUM_HMT_CTL_VARS];
 const char *hmt_ctl_var_names[NUM_HMT_CTL_VARS] = {
 	"sthd_cnt",
 	"reclaim_mode",
+	"watermark",
 };
 
 // profile swap-in faults
@@ -113,8 +108,9 @@ int __init hermit_init(void)
 	for (i = 0; i < NUM_HMT_CTL_FLAGS; i++)
 		hmt_ctl_flags[i] = false;
 
-	hmt_ctl_vars[HMT_STHD_CNT] = 16;
+	hmt_ctl_vars[HMT_STHD_CNT] = 32;
 	hmt_ctl_vars[HMT_RECLAIM_MODE] = 0;
+	hmt_ctl_vars[HMT_WATERMARK] = 2048;
 
 	for (i = 0; i < hmt_ctl_var(HMT_STHD_CNT); i++)
 		hmt_sthd_cores[i] = num_online_cpus() - 1 - i;
