@@ -1157,17 +1157,14 @@ int hermit_vma_prefetch(struct pref_request *pref_req, int cpu,
 	if (ra_info->win == 1)
 		goto done;
 
-#if 1
-	if (!hmt_ctl_flags[HMT_PREFETCH_EARLY_QUIT]) {
-#else
-	if (false) {
-#endif
+	if (!hmt_ctl_flags[HMT_PREFETCH_EARLY_QUIT] &&
+	    hmt_ctl_vars[HMT_ADD_LRU_MODE] != 0) {
 #define MAX_PREFETCH_PAGE 64
 		int n_page = 0;
 		struct page *arr_page[MAX_PREFETCH_PAGE];
 		bool arr_page_allocated[MAX_PREFETCH_PAGE];
 
-		// 1. read page cache & allocate page
+		// 1. read page cache & allocate page & prefetch
 		for (i = pref_req->stt, pte = ra_info->ptes;
 		     i < ra_info->nr_pte; i++, pte++) {
 			if (i == ra_info->offset)
@@ -1190,6 +1187,22 @@ int hermit_vma_prefetch(struct pref_request *pref_req, int cpu,
 			adc_pf_breakdown_end(pf_breakdown, ADC_RD_CACHE_ASYNC,
 					     pf_ts);
 			if (page) {
+				adc_pf_breakdown_stt(pf_breakdown,
+						     ADC_ISSUE_PREFETCH,
+						     pf_cycles_start());
+				if (page_allocated) {
+					swap_readpage_async(page);
+					SetPageReadahead(page);
+					count_vm_event(SWAP_RA);
+					set_page_prefetch(page);
+					adc_profile_counter_inc(
+						ADC_PREFETCH_SWAPIN);
+					nr_prefed++;
+				}
+				adc_pf_breakdown_end(pf_breakdown,
+						     ADC_ISSUE_PREFETCH,
+						     pf_cycles_end());
+
 				arr_page[n_page] = page;
 				arr_page_allocated[n_page] = page_allocated;
 				n_page++;
@@ -1197,25 +1210,7 @@ int hermit_vma_prefetch(struct pref_request *pref_req, int cpu,
 					break;
 			}
 		}
-
-		// 2. issue requests and update metadata
-		adc_pf_breakdown_stt(pf_breakdown, ADC_ISSUE_PREFETCH,
-				     pf_cycles_start());
-		for (i = 0; i < n_page; i++) {
-			if (arr_page_allocated[i]) {
-				page = arr_page[i];
-				swap_readpage_async(page);
-				SetPageReadahead(page);
-				count_vm_event(SWAP_RA);
-				set_page_prefetch(page);
-				adc_profile_counter_inc(ADC_PREFETCH_SWAPIN);
-				nr_prefed++;
-			}
-		}
-		adc_pf_breakdown_end(pf_breakdown, ADC_ISSUE_PREFETCH,
-				     pf_cycles_end());
-
-		// 3. for new allocated pages, add into lru cache
+		// for new allocated pages, add into lru cache
 		adc_pf_breakdown_stt(pf_breakdown, ADC_ADD_LRU_CACHE,
 				     pf_cycles_start());
 		lru_cache_batch_add(n_page, arr_page, arr_page_allocated);

@@ -35,6 +35,7 @@ const char *hmt_ctl_var_names[NUM_HMT_CTL_VARS] = {
 	"sthd_cnt",
 	"reclaim_mode",
 	"watermark",
+	"add_lru_mode",
 };
 
 // profile swap-in faults
@@ -111,6 +112,7 @@ int __init hermit_init(void)
 	hmt_ctl_vars[HMT_STHD_CNT] = 32;
 	hmt_ctl_vars[HMT_RECLAIM_MODE] = 0;
 	hmt_ctl_vars[HMT_WATERMARK] = 2048;
+	hmt_ctl_vars[HMT_ADD_LRU_MODE] = 0;
 
 	for (i = 0; i < hmt_ctl_var(HMT_STHD_CNT); i++)
 		hmt_sthd_cores[i] = num_online_cpus() - 1 - i;

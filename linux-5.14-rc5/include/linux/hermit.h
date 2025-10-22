@@ -30,6 +30,7 @@ enum hmt_ctl_var_type {
 	HMT_STHD_CNT,
 	HMT_RECLAIM_MODE,
 	HMT_WATERMARK,
+	HMT_ADD_LRU_MODE,
 	NUM_HMT_CTL_VARS
 };
 

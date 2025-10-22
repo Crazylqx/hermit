@@ -14,6 +14,7 @@
  * Buffermem limits added 12.3.98, Rik van Riel.
  */
 
+#include "linux/list.h"
 #include <linux/mm.h>
 #include <linux/sched.h>
 #include <linux/kernel_stat.h>
@@ -75,6 +76,18 @@ struct lru_pvecs {
 };
 static DEFINE_PER_CPU(struct lru_pvecs, lru_pvecs) = {
 	.lock = INIT_LOCAL_LOCK(lock),
+};
+
+struct lru_batch_update {
+	spinlock_t working;
+	spinlock_t lock;
+	struct list_head pages;
+};
+
+static struct lru_batch_update lru_batch_update = {
+	.working = __SPIN_LOCK_UNLOCKED(lru_batch_update.working),
+	.lock = __SPIN_LOCK_UNLOCKED(lru_batch_update.lock),
+	.pages = LIST_HEAD_INIT(lru_batch_update.pages),
 };
 
 /*
@@ -481,31 +494,71 @@ void lru_cache_add(struct page *page)
 }
 EXPORT_SYMBOL(lru_cache_add);
 
+static void do_lru_cache_batch_add(struct list_head *pages)
+{
+	while (!list_empty(pages)) {
+		struct page *page = list_first_entry(pages, struct page, lru);
+		list_del(&page->lru);
+		lru_cache_add(page);
+	}
+}
+
 // add pages[i] to page list where enabled[i] == true
-// similar to lru_cache_add but acquire lock only once
 void lru_cache_batch_add(int n_page, struct page *pages[], bool enabled[])
 {
-	struct pagevec *pvec;
 	int i;
 	struct page *page;
-
-	local_lock(&lru_pvecs.lock);
-
-	for (i = 0; i < n_page; i++) {
-		if (!enabled[i])
-			continue;
-		page = pages[i];
-
-		VM_BUG_ON_PAGE(PageActive(page) && PageUnevictable(page), page);
-		VM_BUG_ON_PAGE(PageLRU(page), page);
-
-		get_page(page);
-		pvec = this_cpu_ptr(&lru_pvecs.lru_add);
-		if (pagevec_add_and_need_flush(pvec, page))
-			__pagevec_lru_add(pvec);
+	if (hmt_ctl_vars[HMT_ADD_LRU_MODE] == 0) {
+		// default mode
+		for (i = 0; i < n_page; i++) {
+			if (!enabled[i])
+				continue;
+			lru_cache_add(&page[i]);
+		}
+	} else {
+		LIST_HEAD(local_list);
+		for (i = 0; i < n_page; i++) {
+			if (!enabled[i])
+				continue;
+			page = pages[i];
+			list_add(&page->lru, &local_list);
+		}
+		if (hmt_ctl_vars[HMT_ADD_LRU_MODE] == 1) {
+			// debug
+			do_lru_cache_batch_add(&local_list);
+		} else {
+			spin_lock(&lru_batch_update.lock);
+			if (spin_trylock(&lru_batch_update.working)) {
+				// we should apply all updates!
+				bool need_progress = true;
+				list_splice_init(&lru_batch_update.pages,
+						 &local_list);
+				spin_unlock(&lru_batch_update.lock);
+				while (need_progress) {
+					do_lru_cache_batch_add(&local_list);
+					spin_lock(&lru_batch_update.lock);
+					if (list_empty(
+						    &lru_batch_update.pages)) {
+						need_progress = false;
+						spin_unlock(&lru_batch_update
+								     .working);
+					} else {
+						need_progress = true;
+						list_replace_init(
+							&lru_batch_update.pages,
+							&local_list);
+					}
+					spin_unlock(&lru_batch_update.lock);
+				}
+			} else {
+				// another thread is working
+				// just put the pages here and the working thread will work for us
+				list_splice(&local_list,
+					    &lru_batch_update.pages);
+				spin_unlock(&lru_batch_update.lock);
+			}
+		}
 	}
-
-	local_unlock(&lru_pvecs.lock);
 }
 EXPORT_SYMBOL(lru_cache_batch_add);
 
